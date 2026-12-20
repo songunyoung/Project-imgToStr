@@ -14,12 +14,12 @@ vector<vector<unsigned char>> scanImg2D(string filePass);
 const int BUCKET_WIDTH[4] = {24, 42, 64, 88};
 
 class AsciiGlyph {
-protected:
+    public:
     char ch_;
     int ascii_;
     int width_bucket_;
 
-public:
+
     vector<vector<unsigned char>> img;
 
     AsciiGlyph(char ch, int width_bucket)//버킷+ch+아스키
@@ -157,11 +157,14 @@ void imgReduction(vector<vector<unsigned char>>& img2Da, int Size) {
     }
 }
 
+
+
+
 //1/0변환. 한칸 주변 4칸과 자기칸을 비교해서 생성, 테두리는 계산x
 vector<vector<unsigned char>> makeImg1D(vector<vector<unsigned char>> & img2Da){
     int width=img2Da[0].size(), height=img2Da.size();
     vector<vector<unsigned char>> img1Da(height-1, vector<unsigned char>(width-1, 0));
-    long long int goal;
+    long long int goal=0;
 
     cout << "여기까진 실행됨1" <<endl;
     for (int y = 0; y < height; ++y) {
@@ -170,7 +173,6 @@ vector<vector<unsigned char>> makeImg1D(vector<vector<unsigned char>> & img2Da){
         }
     }
     goal /= height*width; //goal은 모든 화소의 평균
-    goal = 100;
 
     cout << "여기까진 실행됨" <<goal <<endl;
     for (int y = 1; y < height-2; ++y) {
