@@ -7,7 +7,6 @@
 
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-.
 FONT_PATH = r"C:\Windows\Fonts\arial.ttf"
 OUT_DIR = Path("arial_glyphs")
 FONT_SIZE = 64
