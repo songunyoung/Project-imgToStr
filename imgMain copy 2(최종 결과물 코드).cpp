@@ -11,8 +11,20 @@ using namespace std;
 vector<vector<unsigned char>> scanImg2D(string filePass);
 vector<vector<unsigned char>> imgR1Time(vector<vector<unsigned char>> img2Da);
 
+//============================================
+//주요인자 - 여길 수정해야 출력값이 바뀜
+int fontReductionTime =1;//0,1,2값에 따라 96x96/48x48/24x24비트로 계산됨, 현재 2값에 대해선 모든 출력이 스페이스로 나오는 오류 발생
+string intputFile = "tree.png";//"sky-5078664_1280.jpg","tree.png"
+double goal =6;
+//현재까진 1/1/6조합이 최선
+
+//절대값형, 0/255 기준으로 음수는 전부 스페이스로 출력되고, 0일때는 극단적으로 뚜렷하고 하얗게 보임, 1 2 적당, 3부턴 꽤 흐려진다
+//파우형 기준으로 5~7(보통 6)에서 뚜렷히 나옴. 전체적으로 파우형이 조금더 뚜렷함.
 // 버킷 0, 1, 2, 3에 대응하는 근사 가로 너비(px, 96pt 기준 임시값)
-const int BUCKET_WIDTH[4] = {24, 42, 64, 88};
+
+
+
+int BUCKET_WIDTH[4] = {24, 42, 64, 88};
 
 class AsciiGlyph {
     public:
@@ -63,7 +75,11 @@ public:
         string pileName = "asciiImg (";
         for(int i = 0; i <95; ++i){
             glyphs_[i].setImg(scanImg2D( pass + pileName + to_string(i+1) +string(").png") ));
-            glyphs_[i].setImg(imgR1Time(glyphs_[i].img));
+            
+            for(int j = 0; j < fontReductionTime; ++j){
+                glyphs_[i].setImg(imgR1Time(glyphs_[i].img));
+                for(int k =0 ; k<4;++k) BUCKET_WIDTH[4]/=2;
+            }
         }
 
     }
@@ -192,20 +208,7 @@ vector<vector<unsigned char>> imgR1Time(vector<vector<unsigned char>> img2Da) {
 vector<vector<unsigned char>> makeImg1D(vector<vector<unsigned char>> & img2Da){
     int width=img2Da[0].size(), height=img2Da.size();
     vector<vector<unsigned char>> img1Da(height-1, vector<unsigned char>(width-1, 0));
-    
-    /*
-    long long int goal = 0;
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            goal += img2Da[y][x];
-        }
-    }
-        goal /= height*width; //goal은 모든 화소의 평균?
-    */
-    double goal =6;
-    //절대값, 0/255 기준으로 음수는 전부 스페이스로 출력되고, 0일때는 극단적으로 뚜렷하고 하얗게 보임, 1 2 적당, 3부턴 꽤 흐려진다
-    //절대값 기준으로 1에서 뚜렷히 나옴. 
-    //파우형 기준으로 5~7에서 뚜렷히 나옴. 전체적으로 파우형이 조금더 뚜렷함.
+   
     cout << "goal값 = " <<goal <<endl;
     //절대값형
     /*
@@ -245,32 +248,33 @@ void oneToOne(const vector<vector<unsigned char>>& wantToTrans,
 
     const int height = static_cast<int>(wantToTrans.size());
     const int width  = static_cast<int>(wantToTrans[0].size());
+    int imgSize = all[0].getImg().size();
 
-    cout << "폰트 사이즈 = "<<all[0].getImg().size() <<endl;
+    cout << "폰트 사이즈 = "<<imgSize <<endl;
 
-    for (int y = 0; y + 48 <= height; y += 48) {
-        for (int x = 0; x + 48 <= width; ) {
+    for (int y = 0; y + imgSize <= height; y += imgSize) {
+        for (int x = 0; x + imgSize <= width; ) {
             int bestIdx = 0;
             double bestScore = 1e30;
 
             for (int k = 0; k < 95; ++k) {
                 const vector<vector<unsigned char>> glyphImg = all[k].getImg();
-                if (static_cast<int>(glyphImg.size()) < 48) continue;
+                if (static_cast<int>(glyphImg.size()) < imgSize) continue;
 
                 int bucket = all[k].width_bucket();
                 if (bucket < 0 || bucket > 3) bucket = 2;
 
                 int halfW = BUCKET_WIDTH[bucket] / 2;
                 int startJ = halfW;
-                int endJ   = 48 - halfW;
+                int endJ   = imgSize - halfW;
                 if (startJ >= endJ) continue;
 
                 long long errSum = 0;
                 int count = 0;
                 bool pruned = false;
 
-                for (int i = 0; i < 48; ++i) {
-                    if (static_cast<int>(glyphImg[i].size()) < 48) {
+                for (int i = 0; i < imgSize; ++i) {
+                    if (static_cast<int>(glyphImg[i].size()) < imgSize) {
                         pruned = true;
                         break;
                     }
@@ -285,6 +289,13 @@ void oneToOne(const vector<vector<unsigned char>>& wantToTrans,
                 if (pruned || count == 0) continue;
 
                 double score = static_cast<double>(errSum) / count;
+
+                if(k==0||k==53) //예외 문자, 스페이스랑 T에 경우엔 벌점을 2배 더줌, 안나오게 강제함
+                {
+                    score*=5;
+                    score = 1e30;
+                }
+
                 if (score < bestScore) {
                     bestScore = score;
                     bestIdx = k;
@@ -313,7 +324,7 @@ int main() {
     AsciiGlyphTable table;
 
     //3
-    vector<vector<unsigned char>> wantToTrans = scanImg2D("tree.png");//"sky-5078664_1280.jpg","tree.png"
+    vector<vector<unsigned char>> wantToTrans = scanImg2D(intputFile);
     //imgReduction(wantToTrans,1000);
     wantToTrans=makeImg1D(wantToTrans);
     oneToOne(wantToTrans,table.all());
